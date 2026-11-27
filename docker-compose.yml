@@ -1,0 +1,56 @@
+# Default:  docker compose up -d          -> starts PostgreSQL only (recommended for beginners;
+#                                            run backend + frontend locally, see README)
+# Full stack: docker compose --profile full up -d --build
+#                                         -> PostgreSQL + backend + frontend (http://localhost:8080)
+services:
+  db:
+    image: postgres:16
+    container_name: ai-assessment-db
+    environment:
+      POSTGRES_USER: assess
+      POSTGRES_PASSWORD: assess
+      POSTGRES_DB: ai_assessment
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assess -d ai_assessment"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://assess:assess@db:5432/ai_assessment
+      CORS_ORIGINS: http://localhost:8080
+      EXECUTION_MODE: docker
+    volumes:
+      # The backend starts sibling sandbox containers through the host's Docker engine.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./reports:/app/reports
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:

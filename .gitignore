@@ -1,0 +1,21 @@
+# secrets
+.env
+backend/.env
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.db
+# node
+node_modules/
+frontend/dist/
+# reports generated at runtime
+reports/*.xlsx
+# editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
